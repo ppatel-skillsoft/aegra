@@ -16,18 +16,18 @@ help:
 	@echo "  make run           - Run the server"
 
 install:
-	cd libs/aegra-api && uv sync --no-dev
+	cd libs/aegra-api && uv sync --no-dev --python 3.11
 
 dev-install:
-	cd libs/aegra-api && uv sync
-	@uv run pre-commit install
-	@uv run pre-commit install --hook-type commit-msg
+	cd libs/aegra-api && uv sync --python 3.11
+	@cd libs/aegra-api && source .venv/bin/activate && cd ../.. && pre-commit install
+	@cd libs/aegra-api && source .venv/bin/activate && cd ../.. && pre-commit install --hook-type commit-msg
 	@echo ""
 	@echo "Done! Dependencies installed and git hooks set up."
 
 setup-hooks:
-	uv run pre-commit install
-	uv run pre-commit install --hook-type commit-msg
+	cd libs/aegra-api && source .venv/bin/activate && cd ../.. && pre-commit install
+	cd libs/aegra-api && source .venv/bin/activate && cd ../.. && pre-commit install --hook-type commit-msg
 	@echo ""
 	@echo "Git hooks reinstalled!"
 
