@@ -2,12 +2,43 @@
 
 import subprocess
 import sys
+from pathlib import Path
 
 import click
 from rich.console import Console
 from rich.panel import Panel
 
 console = Console()
+
+
+def get_aegra_api_package_dir() -> Path:
+    """Get the directory of the installed aegra_api package.
+
+    Returns:
+        Path to the aegra_api package directory containing alembic.ini
+
+    Raises:
+        RuntimeError: If aegra_api package is not installed or alembic.ini not found
+    """
+    try:
+        import aegra_api
+
+        # Get the package directory
+        package_dir = Path(aegra_api.__file__).parent
+
+        # Check if alembic.ini exists in the package
+        alembic_ini = package_dir / "alembic.ini"
+        if not alembic_ini.exists():
+            raise RuntimeError(
+                f"alembic.ini not found in {package_dir}. "
+                "The aegra-api package may not be properly installed."
+            )
+
+        return package_dir
+    except ImportError as e:
+        raise RuntimeError(
+            "aegra-api package is not installed. Install it with: pip install aegra-api"
+        ) from e
 
 
 @click.group()
@@ -39,11 +70,15 @@ def upgrade():
         )
     )
 
-    cmd = [sys.executable, "-m", "alembic", "upgrade", "head"]
-    console.print(f"[dim]Running: {' '.join(cmd)}[/dim]\n")
-
     try:
-        result = subprocess.run(cmd, check=False)
+        # Get the aegra-api package directory
+        package_dir = get_aegra_api_package_dir()
+
+        cmd = [sys.executable, "-m", "alembic", "upgrade", "head"]
+        console.print(f"[dim]Running: {' '.join(cmd)}[/dim]")
+        console.print(f"[dim]Working directory: {package_dir}[/dim]\n")
+
+        result = subprocess.run(cmd, cwd=package_dir, check=False)
         if result.returncode == 0:
             console.print("\n[bold green]Database upgraded successfully![/bold green]")
         else:
@@ -52,6 +87,9 @@ def upgrade():
                 f"with exit code {result.returncode}"
             )
         sys.exit(result.returncode)
+    except RuntimeError as e:
+        console.print(f"[bold red]Error:[/bold red] {e}")
+        sys.exit(1)
     except FileNotFoundError:
         console.print(
             "[bold red]Error:[/bold red] Alembic is not installed.\n"
@@ -96,11 +134,15 @@ def downgrade(revision: str):
     if revision == "base":
         console.print("[yellow]Warning:[/yellow] Downgrading to 'base' will remove all migrations!")
 
-    cmd = [sys.executable, "-m", "alembic", "downgrade", revision]
-    console.print(f"[dim]Running: {' '.join(cmd)}[/dim]\n")
-
     try:
-        result = subprocess.run(cmd, check=False)
+        # Get the aegra-api package directory
+        package_dir = get_aegra_api_package_dir()
+
+        cmd = [sys.executable, "-m", "alembic", "downgrade", revision]
+        console.print(f"[dim]Running: {' '.join(cmd)}[/dim]")
+        console.print(f"[dim]Working directory: {package_dir}[/dim]\n")
+
+        result = subprocess.run(cmd, cwd=package_dir, check=False)
         if result.returncode == 0:
             console.print("\n[bold green]Database downgraded successfully![/bold green]")
         else:
@@ -109,6 +151,9 @@ def downgrade(revision: str):
                 f"with exit code {result.returncode}"
             )
         sys.exit(result.returncode)
+    except RuntimeError as e:
+        console.print(f"[bold red]Error:[/bold red] {e}")
+        sys.exit(1)
     except FileNotFoundError:
         console.print(
             "[bold red]Error:[/bold red] Alembic is not installed.\n"
@@ -139,11 +184,15 @@ def current():
         )
     )
 
-    cmd = [sys.executable, "-m", "alembic", "current"]
-    console.print(f"[dim]Running: {' '.join(cmd)}[/dim]\n")
-
     try:
-        result = subprocess.run(cmd, check=False)
+        # Get the aegra-api package directory
+        package_dir = get_aegra_api_package_dir()
+
+        cmd = [sys.executable, "-m", "alembic", "current"]
+        console.print(f"[dim]Running: {' '.join(cmd)}[/dim]")
+        console.print(f"[dim]Working directory: {package_dir}[/dim]\n")
+
+        result = subprocess.run(cmd, cwd=package_dir, check=False)
         if result.returncode == 0:
             console.print("\n[bold green]Current revision displayed above.[/bold green]")
         else:
@@ -152,6 +201,9 @@ def current():
                 f"with exit code {result.returncode}"
             )
         sys.exit(result.returncode)
+    except RuntimeError as e:
+        console.print(f"[bold red]Error:[/bold red] {e}")
+        sys.exit(1)
     except FileNotFoundError:
         console.print(
             "[bold red]Error:[/bold red] Alembic is not installed.\n"
@@ -191,13 +243,17 @@ def history(verbose: bool):
         )
     )
 
-    cmd = [sys.executable, "-m", "alembic", "history"]
-    if verbose:
-        cmd.append("--verbose")
-    console.print(f"[dim]Running: {' '.join(cmd)}[/dim]\n")
-
     try:
-        result = subprocess.run(cmd, check=False)
+        # Get the aegra-api package directory
+        package_dir = get_aegra_api_package_dir()
+
+        cmd = [sys.executable, "-m", "alembic", "history"]
+        if verbose:
+            cmd.append("--verbose")
+        console.print(f"[dim]Running: {' '.join(cmd)}[/dim]")
+        console.print(f"[dim]Working directory: {package_dir}[/dim]\n")
+
+        result = subprocess.run(cmd, cwd=package_dir, check=False)
         if result.returncode == 0:
             console.print("\n[bold green]Migration history displayed above.[/bold green]")
         else:
@@ -206,6 +262,9 @@ def history(verbose: bool):
                 f"with exit code {result.returncode}"
             )
         sys.exit(result.returncode)
+    except RuntimeError as e:
+        console.print(f"[bold red]Error:[/bold red] {e}")
+        sys.exit(1)
     except FileNotFoundError:
         console.print(
             "[bold red]Error:[/bold red] Alembic is not installed.\n"
